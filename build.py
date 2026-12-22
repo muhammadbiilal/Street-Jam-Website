@@ -15,12 +15,13 @@ replaced by invented ones:
   playStoreUrl null -> a non-interactive "Coming soon to Google Play" badge;
       set -> a working store link.
   ads "live" -> live-ads privacy/FAQ wording; anything else -> ads-off wording.
-Screenshots are the unedited captures in store/screenshots/raw/; vehicle art
+Screenshots are the unedited captures in store/drafts/production6/; vehicle art
 is the shipped sprites in assets/images/street_jam/vehicles/. Static files
 (styles, fonts, icons, app-ads.txt, og-image) come from static/; the icons and
 app-ads.txt are written there by the game repo's tool/gen_launcher_icons.py and
 checked by its tool/check_icons.py and tool/check_admob_input.py.
 """
+import zipfile
 import html
 import json
 import os
@@ -34,7 +35,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.environ.get('STREET_JAM_REPO') or os.path.join(os.path.dirname(HERE), 'Street-Jam')
 DIST = os.path.join(HERE, 'docs')
-RAW = os.path.join(ROOT, 'store', 'screenshots', 'raw')
+RAW = os.path.join(ROOT, 'store', 'drafts', 'production6')
 SPRITES = os.path.join(ROOT, 'assets', 'images', 'street_jam', 'vehicles')
 cfg = json.load(open(os.path.join(HERE, 'site.config.json'), encoding='utf-8'))
 
@@ -53,13 +54,13 @@ esc = html.escape
 
 # ---------------------------------------------------------------- images
 SHOTS = {  # id: (raw file, alt text)
-    'l12': ('03_level12_day', 'Level 12 by day: red and yellow vehicles on a walled street with arrows showing where each one exits.'),
-    'l48d': ('04_level48_day', 'Level 48 by day: a crowded market crossroads with decorated trucks, cars, rickshaws and bikes.'),
-    'l48n': ('05_level48_night', 'Level 48 at night: the same crossroads in the dark, with headlights lighting every vehicle.'),
-    'l205d': ('06_level205_day', 'Level 205 by day: a plaza board with planted islands between the traffic lanes.'),
-    'l205n': ('07_level205_night', 'Level 205 at night: the plaza board in night mode.'),
-    'l1': ('02_level1_day', 'Level 1: the first board, a short street with a few vehicles to clear.'),
-    'home': ('01_home', 'The Street Jam home screen with Play, Chapters, Garage and Settings buttons.'),
+    'l12': ('01_L12_day', 'Level 12 by day: red and yellow vehicles on a market street with arrows showing where each one exits.'),
+    'l48d': ('05_L48_day', 'Level 48 by day: a crowded market crossroads with decorated trucks, cars, rickshaws and bikes.'),
+    'l48n': ('02_L48_night', 'Level 48 at night: the same crossroads in the dark, with headlights lighting every vehicle.'),
+    'l205d': ('04_L205_day', 'Level 205 by day: a plaza board with tight turns around raised islands.'),
+    'l205n': ('06_L205_night', 'Level 205 at night: the plaza board in night mode.'),
+    'l1': ('03_L1_day', 'Level 1: the first board, a short street with a few vehicles to clear.'),
+    'home': ('08_home_day', 'The Street Jam home screen with Play, Chapters, Garage and Achievements.'),
 }
 WIDTHS = (360, 540, 720)
 
@@ -98,10 +99,10 @@ def fig(key, caption, **kw):
 
 # ---------------------------------------------------------------- copy
 if ads_live:
-    ADS_FAQ = ('The campaign has no ads in its way. Optional rewarded ads, when available, need an internet connection and '
+    ADS_FAQ = ('Version 1.0.5 plays without ads. In older versions, the campaign also works offline. Optional rewarded ads, when available, need an internet connection and '
                'unlock cosmetic vehicle skins that you choose in the garage. Levels, undo, restart and hints never need an ad.')
     ADS_PRIVACY = (
-        '<h2>Advertising</h2><p>The app can show optional rewarded ads through the Google Mobile Ads SDK (Google AdMob). '
+        '<h2>Advertising</h2><p>Version 1.0.5 does not request or display ads. Earlier ad-supported versions such as 1.0.2 can show optional rewarded ads through the Google Mobile Ads SDK (Google AdMob). '
         'An ad plays only when you choose to watch one in the garage to unlock a cosmetic vehicle skin (two ads per skin). '
         'There are no banner, interstitial or app-open ads. Ads are requested as child-directed, limited to content rated '
         'G and never personalised, and the app does not request the advertising ID permission. '
@@ -114,9 +115,9 @@ if ads_live:
         'sites or apps that use its services</a>.</p>'
         '<h2>Data the app does not collect itself</h2><p>The app has no accounts, no purchases and no analytics or '
         'crash-reporting SDK of its own.</p>')
-    OFFLINE_NOTE = ('Optional rewarded ads for cosmetic skins need an internet connection when they are available; '
-                    'the campaign itself does not.')
-    SKIN_TEXT = ('Some vehicle skins can be unlocked by watching two optional rewarded ads, when ads are available. They only '
+    OFFLINE_NOTE = ('Optional videos in older versions need an internet connection. '
+                    'The campaign works offline.')
+    SKIN_TEXT = ('In 1.0.5, earn coins to unlock skins. In 1.0.2, two optional rewarded videos can unlock a skin. Skins only '
                  'change how vehicles look. Levels, hints and undo never depend on ads.')
 else:
     ADS_FAQ = ('The current build has no ads. Optional rewarded ads for cosmetic skins may be offered in a later version; '
@@ -131,10 +132,10 @@ else:
 
 PAGES = {
     'index': ('Street Jam: Traffic Puzzle for Android',
-              'Unblock bikes, tuk-tuks, cars and decorated trucks in an offline traffic puzzle. Preview routes, undo moves '
+              'Clear 500 offline traffic puzzles with bikes, tuk-tuks, cars and decorated trucks. Preview routes, undo moves '
               'and play by day or night.'),
     'how-to-play': ('How to play Street Jam',
-                    'Tap a vehicle to preview its route, tap again to drive. Learn how bikes, tuk-tuks, cars and trucks '
+                    'Hold to preview a route and tap to drive. Learn how bikes, tuk-tuks, cars and trucks '
                     'move in Street Jam.'),
     'privacy': ('Street Jam privacy policy', 'What data the Street Jam app stores, and how optional ads are handled.'),
     'support': ('Street Jam support', 'Help with Street Jam: progress, blocked vehicles, ads and contact details.'),
@@ -145,7 +146,7 @@ NAV = [('/', 'Home', 'index'), ('/how-to-play/', 'How to play', 'how-to-play'),
 
 def cta():
     if store:
-        return '<a class="btn" href="%s" rel="noopener">Get it on Google Play</a>' % esc(store)
+        return '<a class="btn" href="%s" rel="noopener">Get it on Google Play</a>' % esc(store + '&utm_source=streetjam_site&utm_medium=referral&utm_campaign=street_105')
     return '<span class="soon">Coming soon to Google Play</span>'
 
 
@@ -197,10 +198,10 @@ def page(slug, body, hero=''):
 # ---------------------------------------------------------------- pages
 hero = '''<div class="hero"><div class="wrap"><div>
 <h1>Clear the street, one vehicle at a time.</h1>
-<p class="lead">Street Jam is a traffic puzzle with bikes, tuk-tuks, cars and colourful decorated trucks. Look ahead, find a clear
+<p class="lead">Clear 500 offline traffic puzzles with bikes, tuk-tuks, cars and colourful decorated trucks. Look ahead, find a clear
 route and choose the right departure order to untangle the jam.</p>
-<div class="actions">%s<a class="btn alt" href="/how-to-play/">How to play</a></div>
-<p class="fine">Android. %s</p></div>
+<div class="actions">%s<a class="btn alt" href="/how-to-play/">How to play</a><a class="btn alt" href="https://youtu.be/FM6-BFXEPD4" rel="noopener">Watch trailer</a></div>
+<p class="fine">Android. %s</p><p><a href="https://www.youtube.com/@StreamPeaksGG">YouTube</a> &middot; <a href="https://www.instagram.com/streampeaksgg/">Instagram</a> &middot; <a href="/street-jam-press.zip">Download press kit (ZIP)</a></p></div>
 <div class="phones" aria-label="Gameplay screenshots">%s%s</div></div></div>''' % (
     cta(), esc(OFFLINE_NOTE), fig('l12', 'Level 12, day', eager=True, sizes='(min-width:820px) 220px, 42vw'),
     fig('l48n', 'Level 48, night', eager=True, sizes='(min-width:820px) 220px, 42vw'))
@@ -214,20 +215,19 @@ index_body = '''<section class="wrap" aria-labelledby="v"><h2 id="v">Different v
 room for vehicles that cannot leave yet.</p>
 <div class="vehicles">%s</div></section>
 <div class="band"><section class="wrap split" aria-labelledby="r"><div><h2 id="r">See your route before you drive</h2>
-<p>Tap a vehicle to preview its route, including turns. Tap again to send it on its way. If another vehicle blocks the
+<p>In 1.0.5, hold a vehicle to preview its route, including turns. Tap to drive. Earlier versions may ask you to tap twice. If another vehicle blocks the
 route, the game shows what is in the way.</p>
 <p>There is no timer rushing your decisions. Use undo, restart and hints when you want another approach.</p>
 <p><a class="btn alt" href="/how-to-play/">Read the full guide</a></p></div>
 <div class="pair">%s%s</div></section></div>
 <section class="wrap split rev" aria-labelledby="dn"><div><h2 id="dn">Day and night</h2>
 <p>Switch between daylight and night mode, with headlights that follow the vehicles as they turn.</p>
-<p>Larger boards support zooming and panning so you can inspect the traffic.</p></div>
+<p>On crowded streets, drag to reveal more traffic. Tap the arrows at the top to see the whole board, then tap the magnifier to move closer.</p></div>
 <div class="pair">%s%s</div></section>
-<div class="band"><section class="wrap" aria-labelledby="o"><h2 id="o">Offline campaign, optional cosmetic extras</h2>
-<div class="split"><div><p>Play campaign puzzles without an internet connection, in layouts set around courtyards, truck yards and
-busy market streets.</p></div><div><p>%s</p></div></div></section></div>
+<div class="band"><section class="wrap" aria-labelledby="o"><h2 id="o">Build your collection</h2>
+<div class="split"><div><p>In 1.0.5, earn stars and coins as you clear each street. Unlock the daily challenge after Level 3 and try a new look in the Garage before spending coins.</p></div><div><p>%s</p></div></div></section></div>
 <section class="wrap" aria-labelledby="g"><h2 id="g">From the game</h2>
-<p class="fine">Real screenshots from the running app. Scroll sideways to see more.</p>
+<p class="fine">Gameplay from version 1.0.5. Scroll sideways to see more.</p>
 <div class="gallery" role="region" aria-label="Screenshot gallery" tabindex="0">%s%s%s%s%s</div></section>
 <section class="wrap faq" aria-labelledby="f"><h2 id="f">Questions</h2>
 <details><summary>Does it work offline?</summary><p>Yes. The campaign works without an internet connection. %s</p></details>
@@ -249,8 +249,8 @@ how_body = '''<section class="wrap prose"><h1>How to play</h1>
 stuck.</p>
 <ol class="steps">
 <li><strong>Read the arrows.</strong> Each vehicle has an arrow that shows the direction it drives.</li>
-<li><strong>Tap to preview.</strong> Tap a vehicle to see its whole route, including every turn.</li>
-<li><strong>Tap again to drive.</strong> If the route is clear the vehicle leaves. If not, the game shows what is in the way.</li>
+<li><strong>Hold to preview.</strong> In 1.0.5, press and hold a vehicle to see its whole route, including every turn.</li>
+<li><strong>Tap to drive.</strong> If the route is clear the vehicle leaves. If not, the game shows what is in the way.</li>
 <li><strong>Mind the vehicle type.</strong> Bikes use narrow lanes, tuk-tuks take tight turns, and cars and long trucks need more room.</li>
 <li><strong>Take your time.</strong> There is no timer. Undo and restart whenever you like, and use a hint if you are stuck.</li>
 <li><strong>Look around.</strong> On larger boards, pinch to zoom and drag to pan.</li></ol>
@@ -269,9 +269,9 @@ contact_line = ('%s, <a href="mailto:%s">%s</a>' % (esc(dev), esc(email), esc(em
     'The developer\'s name and contact address will be listed here before release.'
 privacy_body = '''<section class="wrap prose"><h1>Privacy policy</h1>%s
 <p class="fine">Effective date: %s</p>
-<p>This policy describes the Street Jam app as currently built. It is updated whenever an SDK or online feature is added.</p>
+<p>This policy covers version 1.0.5 and earlier versions. Features depend on the version installed.</p>
 <h2>What stays on your device</h2><p>Game progress, settings, unlocked skins and the current level attempt are saved only on your
-device. Uninstalling the app or clearing its data removes them.</p>
+device. Uninstalling the app or clearing its data removes them.</p><h2>Play Stats and daily reminders</h2><p>In 1.0.5, optional Play Stats counters stay on the device. Turning Play Stats off clears the counters. If you opt into reminders, the app schedules them locally and asks for notification permission where required. You can turn reminders off in Settings.</p>
 %s
 <h2>Accounts and purchases</h2><p>Street Jam has no accounts or login and no in-app purchases.</p>
 <h2>Children</h2><p>%s</p>
@@ -286,7 +286,7 @@ support_body = '''<section class="wrap prose"><h1>Support</h1>%s
 <section class="faq" aria-label="Common questions">
 <details open><summary>My progress disappeared</summary><p>Progress is saved on your device after every move. Uninstalling the app or clearing
 its data removes it, and it is not stored online.</p></details>
-<details><summary>A vehicle will not move</summary><p>Something is on its route. Tap the vehicle to preview the route; the game shows what is in
+<details><summary>A vehicle will not move</summary><p>Something is on its route. Hold the vehicle to preview the route. The game shows what is in
 the way.</p></details>
 <details><summary>I am stuck</summary><p>Use undo or restart as often as you like, or tap the hint button. Hints are free.</p></details>
 <details><summary>Ads and skins</summary><p>%s</p></details>
@@ -315,6 +315,11 @@ def main():
     shutil.copytree(os.path.join(HERE, 'static'), DIST, dirs_exist_ok=True)
     open(os.path.join(DIST, '.nojekyll'), 'w').close()  # GitHub Pages: serve files as-is
     build_images()
+    with zipfile.ZipFile(os.path.join(DIST, 'street-jam-press.zip'), 'w') as kit:
+        for name in ('01_L12_day', '02_L48_night', '03_L1_day', '04_L205_day', '07_L500_day', 'Street_Jam_feature'):
+            kit.write(os.path.join(RAW, name + '.png'), name + '.png')
+        kit.write(os.path.join(ROOT, 'branding', 'exports', 'play_icon_512.png'), 'play_icon_512.png')
+        kit.writestr('Street Jam.txt', 'Street Jam: Traffic Puzzle for Android\nClear 500 offline puzzles with motorcycles, tuk-tuks, cars and decorated trucks. Plan your moves at your own pace, by day or night.\nGameplay images from 1.0.5.\nTrailer https://youtu.be/FM6-BFXEPD4\n' + (store or '') + '\nContact ' + (email or ''))
     write('index.html', page('index', index_body, hero))
     write('how-to-play/index.html', page('how-to-play', how_body))
     write('privacy/index.html', page('privacy', privacy_body))
