@@ -99,14 +99,14 @@ def fig(key, caption, **kw):
 
 # ---------------------------------------------------------------- copy
 if ads_live:
-    ADS_FAQ = ('Version 1.0.5 plays without ads. In older versions, the campaign also works offline. Optional rewarded ads, when available, need an internet connection and '
+    ADS_FAQ = ('All 500 campaign levels work offline. Optional rewarded ads, when available, need an internet connection and '
                'unlock cosmetic vehicle skins that you choose in the garage. Levels, undo, restart and hints never need an ad.')
     ADS_PRIVACY = (
-        '<h2>Advertising</h2><p>Version 1.0.5 does not request or display ads. Earlier ad-supported versions such as 1.0.2 can show optional rewarded ads through the Google Mobile Ads SDK (Google AdMob). '
+        '<h2>Advertising</h2><p>Version 1.0.5 (build 7) and earlier ad-supported versions such as 1.0.2 can show optional rewarded ads through the Google Mobile Ads SDK (Google AdMob). '
         'An ad plays only when you choose to watch one in the garage to unlock a cosmetic vehicle skin (two ads per skin). '
         'There are no banner, interstitial or app-open ads. Ads are requested as child-directed, limited to content rated '
         'G and never personalised, and the app does not request the advertising ID permission. '
-        'Game progress, settings and unlocked skins stay on your device. When an ad is requested, Google may collect and '
+        'Game progress, settings and unlocked skins stay on your device. The Garage may request an ad before you choose to watch it. When an ad is requested, Google may collect and '
         'use your IP address, device information, ad interactions and diagnostics to serve and measure ads, '
         'prevent fraud and keep its services secure. Where the law requires it, the app asks for your ad privacy choices '
         'through Google\'s User Messaging Platform, and you can review them again from the garage ("Ad privacy options") '
@@ -115,9 +115,9 @@ if ads_live:
         'sites or apps that use its services</a>.</p>'
         '<h2>Data the app does not collect itself</h2><p>The app has no accounts, no purchases and no analytics or '
         'crash-reporting SDK of its own.</p>')
-    OFFLINE_NOTE = ('Optional videos in older versions need an internet connection. '
+    OFFLINE_NOTE = ('Optional videos need an internet connection. '
                     'The campaign works offline.')
-    SKIN_TEXT = ('In 1.0.5, earn coins to unlock skins. In 1.0.2, two optional rewarded videos can unlock a skin. Skins only '
+    SKIN_TEXT = ('In 1.0.5, earn coins to unlock skins. After Level 3, you can also watch two optional rewarded videos to unlock an eligible skin when ads are available. Skins only '
                  'change how vehicles look. Levels, hints and undo never depend on ads.')
 else:
     ADS_FAQ = ('The current build has no ads. Optional rewarded ads for cosmetic skins may be offered in a later version; '
